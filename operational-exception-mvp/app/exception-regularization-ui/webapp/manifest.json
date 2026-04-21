@@ -1,0 +1,87 @@
+{
+  "_version": "1.65.0",
+  "sap.app": {
+    "id": "com.ops.exception.ui",
+    "type": "application",
+    "title": "Regularización de Excepciones Operativas",
+    "description": "Gestión de expedientes de excepción operativa",
+    "applicationVersion": { "version": "1.0.0" },
+    "dataSources": {
+      "mainService": {
+        "uri": "/odata/v4/OperationalExceptionService/",
+        "type": "OData",
+        "settings": { "odataVersion": "4.0" }
+      }
+    }
+  },
+  "sap.ui": {
+    "technology": "UI5",
+    "fullWidth": true
+  },
+  "sap.ui5": {
+    "dependencies": {
+      "minUI5Version": "1.120.0",
+      "libs": {
+        "sap.ui.core": {},
+        "sap.m": {},
+        "sap.fe.templates": {}
+      }
+    },
+    "models": {
+      "": {
+        "dataSource": "mainService",
+        "settings": {
+          "synchronizationMode": "None",
+          "operationMode": "Server",
+          "autoExpandSelect": true
+        }
+      }
+    },
+    "routing": {
+      "config": {
+        "routerClass": "sap.fe.core.AppRouter",
+        "viewType": "XML",
+        "async": true
+      },
+      "routes": [
+        {
+          "pattern": ":?query:",
+          "name": "ExceptionCasesList",
+          "target": "ExceptionCasesList"
+        },
+        {
+          "pattern": "ExceptionCases({key}):?query:",
+          "name": "ExceptionCasesObjectPage",
+          "target": "ExceptionCasesObjectPage"
+        }
+      ],
+      "targets": {
+        "ExceptionCasesList": {
+          "type": "Component",
+          "name": "sap.fe.templates.ListReport",
+          "options": {
+            "settings": {
+              "entitySet": "ExceptionCases",
+              "navigation": {
+                "ExceptionCases": {
+                  "detail": {
+                    "route": "ExceptionCasesObjectPage"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "ExceptionCasesObjectPage": {
+          "type": "Component",
+          "name": "sap.fe.templates.ObjectPage",
+          "options": {
+            "settings": {
+              "entitySet": "ExceptionCases"
+            }
+          }
+        }
+      }
+    }
+  }
+}

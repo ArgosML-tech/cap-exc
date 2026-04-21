@@ -1,0 +1,417 @@
+1. Alcance técnico del MVP
+
+Se construye
+modelo de dominio CAP para expediente de excepción operativa
+catálogos de clasificación y cierre
+servicios OData para CRUD controlado
+acciones de workflow
+validaciones mínimas
+bitácora y decisiones
+comentarios
+metadatos de adjuntos
+seguimiento básico de regularización
+bandejas de trabajo
+dashboard básico
+preparación para seguridad por roles
+
+No se construye
+integración real-time con S/4
+remediación automática
+motor dinámico de reglas
+almacenamiento binario real de documentos
+firma electrónica
+integración con GRC
+multitenancy
+workflow multinivel dinámico
+notificaciones avanzadas
+
+2. Estructura propuesta del proyecto
+
+operational-exception-mvp/
+  app/
+    exception-regularization-ui/
+  db/
+    schema.cds
+    data/
+      ops.exception-ExceptionTypes.csv
+      ops.exception-Severities.csv
+      ops.exception-CaseStatuses.csv
+      ops.exception-ClosureReasons.csv
+      ops.exception-AttachmentTypes.csv
+      ops.exception-DecisionTypes.csv
+  srv/
+    exception-service.cds
+    exception-service.js
+    lib/
+      validations.js
+      transitions.js
+      dashboard.js
+  test/
+    exception.test.js
+  package.json
+  xs-security.json
+
+3. Modelo CDS inicial
+
+El modelo debe separar el expediente principal de sus objetos dependientes:
+decisiones, comentarios, adjuntos, acciones correctivas y eventos. Esa
+separación facilita auditoría, reporting y evolución funcional.
+
+db/schema.cds
+
+namespace ops.exception;
+
+using { cuid, managed } from '@sap/cds/common';
+
+aspect CatalogBase {
+  key code : String(40);
+      name : String(150);
+      active : Boolean default true;
+}
+
+entity ExceptionTypes : CatalogBase {
+  requiresEvidence : Boolean default false;
+}
+
+entity Severities : CatalogBase {
+  sortOrder : Integer;
+}
+
+entity CaseStatuses : CatalogBase {
+  isTerminal : Boolean default false;
+}
+
+entity ClosureReasons : CatalogBase {}
+
+entity AttachmentTypes : CatalogBase {}
+
+entity DecisionTypes : CatalogBase {}
+
+entity ExceptionCases : cuid, managed {
+  @readonly
+  caseNumber           : String(30);
+
+  title                : String(140);
+  description          : LargeString;
+  justification        : LargeString;
+
+  reporterId           : String(80);
+  reporterName         : String(120);
+  reporterUnitId       : String(80);
+  reporterUnitName     : String(120);
+
+  exceptionType        : Association to ExceptionTypes;
+  severity             : Association to Severities;
+  status               : Association to CaseStatuses;
+
+  eventDate            : Date;
+  impactDescription    : LargeString;
+
+  affectedProcessCode  : String(40);
+  affectedDocumentType : String(20);
+  affectedDocumentId   : String(60);
+
+  regularizationRefType : String(20);
+  regularizationRefId   : String(60);
+  regularizationComment : String(1000);
+  regularizedAt         : Timestamp;
+
+  closureReason        : Association to ClosureReasons;
+  closureComment       : String(500);
+
+  decisions            : Composition of many CaseDecisions
+                         on decisions.caseRef = $self;
+  attachments          : Composition of many CaseAttachments
+                         on attachments.caseRef = $self;
+  comments             : Composition of many CaseComments
+                         on comments.caseRef = $self;
+  correctiveActions    : Composition of many CorrectiveActions
+                         on correctiveActions.caseRef = $self;
+  events               : Composition of many CaseEventLogs
+                         on events.caseRef = $self;
+}
+
+entity CaseDecisions : cuid, managed {
+  caseRef        : Association to ExceptionCases not null;
+  stageCode      : String(40);
+  decision       : Association to DecisionTypes;
+  decidedById    : String(80);
+  decidedByName  : String(120);
+  comment        : String(1000);
+}
+
+entity CaseAttachments : cuid, managed {
+  caseRef          : Association to ExceptionCases not null;
+  attachmentType   : Association to AttachmentTypes;
+  fileName         : String(255);
+  mimeType         : String(100);
+  storageReference : String(500);
+}
+
+entity CaseComments : cuid, managed {
+  caseRef         : Association to ExceptionCases not null;
+  authorRoleCode  : String(40);
+  commentText     : String(2000);
+}
+
+entity CorrectiveActions : cuid, managed {
+  caseRef             : Association to ExceptionCases not null;
+  actionText          : String(1000);
+  ownerId             : String(80);
+  ownerName           : String(120);
+  dueDate             : Date;
+  completedAt         : Timestamp;
+  completionComment   : String(1000);
+  statusCode          : String(30);
+}
+
+entity CaseEventLogs : cuid, managed {
+  caseRef        : Association to ExceptionCases not null;
+  eventTypeCode  : String(50);
+  actorId        : String(80);
+  actorName      : String(120);
+  oldStatusCode  : String(40);
+  newStatusCode  : String(40);
+  narrative      : String(2000);
+}
+
+4. Servicio CAP
+
+La idea es exponer catálogos de solo lectura, la entidad principal y acciones
+de negocio para gobernar transiciones. CAP encaja bien aquí con acciones
+bound y funciones de bandeja y dashboard.
+
+srv/exception-service.cds
+
+using { ops.exception as db } from '../db/schema';
+
+@path: 'OperationalExceptionService'
+service OperationalExceptionService @(requires: 'authenticated-user') {
+
+  @readonly entity ExceptionTypes  as projection on db.ExceptionTypes;
+  @readonly entity Severities      as projection on db.Severities;
+  @readonly entity CaseStatuses    as projection on db.CaseStatuses;
+  @readonly entity ClosureReasons  as projection on db.ClosureReasons;
+  @readonly entity AttachmentTypes as projection on db.AttachmentTypes;
+  @readonly entity DecisionTypes   as projection on db.DecisionTypes;
+
+  entity ExceptionCases as projection on db.ExceptionCases actions {
+    action submitCase() returns ExceptionCases;
+    action cancelCase(comment : String(500)) returns ExceptionCases;
+    action addComment(commentText : String(2000)) returns CaseComments;
+
+    @requires: 'Supervisor'
+    action acceptCase(comment : String(1000)) returns ExceptionCases;
+
+    @requires: 'Supervisor'
+    action returnCase(comment : String(1000)) returns ExceptionCases;
+
+    @requires: 'Supervisor'
+    action rejectCase(comment : String(1000)) returns ExceptionCases;
+
+    @requires: 'Compliance'
+    action startRegularization(comment : String(1000)) returns ExceptionCases;
+
+    @requires: 'Compliance'
+    action registerRegularization(
+      regularizationRefType : String(20),
+      regularizationRefId   : String(60),
+      comment               : String(1000)
+    ) returns ExceptionCases;
+
+    @requires: 'Compliance'
+    action closeCase(
+      closureReason_code : String(40),
+      comment            : String(500)
+    ) returns ExceptionCases;
+  };
+
+  entity CaseDecisions    as projection on db.CaseDecisions;
+  entity CaseAttachments  as projection on db.CaseAttachments;
+  entity CaseComments     as projection on db.CaseComments;
+  entity CorrectiveActions as projection on db.CorrectiveActions;
+
+  @readonly
+  entity CaseEventLogs    as projection on db.CaseEventLogs;
+
+  function getMyInbox() returns array of ExceptionCases;
+  function getDashboardSummary() returns DashboardSummary;
+
+  type DashboardSummary {
+    openCases               : Integer;
+    pendingReview           : Integer;
+    returnedCases           : Integer;
+    acceptedForRegularization : Integer;
+    inRegularization        : Integer;
+    regularized             : Integer;
+    rejected                : Integer;
+    closed                  : Integer;
+    cancelled               : Integer;
+  }
+}
+
+5. Lógica de backend sugerida
+
+El handler JS debe concentrarse en:
+
+generar número de expediente,
+establecer estado inicial,
+validar campos mínimos al enviar,
+controlar transiciones de estado,
+persistir decisiones formales,
+registrar bitácora de eventos,
+resolver bandejas por rol,
+calcular dashboard básico.
+
+Conviene separar helpers para:
+
+transiciones,
+validaciones,
+dashboard,
+resolución de roles.
+
+6. Estados y transiciones propuestas
+
+DRAFT -> submitCase -> PENDING_REVIEW
+DRAFT -> cancelCase -> CANCELLED
+RETURNED -> submitCase -> PENDING_REVIEW
+RETURNED -> cancelCase -> CANCELLED
+PENDING_REVIEW -> acceptCase -> ACCEPTED_FOR_REGULARIZATION
+PENDING_REVIEW -> returnCase -> RETURNED
+PENDING_REVIEW -> rejectCase -> REJECTED
+ACCEPTED_FOR_REGULARIZATION -> startRegularization -> IN_REGULARIZATION
+IN_REGULARIZATION -> registerRegularization -> REGULARIZED
+REGULARIZED -> closeCase -> CLOSED
+
+7. Validaciones mínimas
+
+Antes de submitCase:
+
+title obligatorio
+description obligatoria
+justification obligatoria
+exceptionType obligatorio
+severity obligatoria
+eventDate obligatoria
+impactDescription obligatorio
+
+Antes de registerRegularization:
+
+regularizationRefType o comment obligatorio
+regularizationRefId obligatorio si hay referencia a documento core
+
+Antes de closeCase:
+
+closureReason obligatorio
+
+Reglas de decisión:
+
+returnCase requiere comentario
+rejectCase requiere comentario
+
+8. Seguridad propuesta
+
+Roles funcionales mínimos:
+
+Reporter
+Supervisor
+Compliance
+Auditor
+Admin
+
+Propuesta de seguridad:
+
+`@requires` en acciones sensibles,
+filtro posterior por ámbito organizativo en una segunda fase,
+configuración mocked para desarrollo,
+`xs-security.json` para despliegue posterior en BTP.
+
+9. Fiori Elements sugerido
+
+Un solo app FE puede cubrir bien el MVP.
+
+Pantallas mínimas:
+
+List Report de ExceptionCases
+Object Page con secciones:
+Información general
+Impacto y contexto
+Referencia core / regularización
+Adjuntos
+Comentarios
+Decisiones
+Acciones correctivas
+Bitácora
+
+Filtros sugeridos:
+
+estado
+tipo de excepción
+severidad
+fecha del evento
+unidad
+reportador
+
+10. Datos semilla sugeridos
+
+Catálogos iniciales:
+
+ExceptionTypes
+COMPRA_FUERA_DE_PROCESO
+GASTO_SIN_APROBACION_PREVIA
+PROVEEDOR_NO_HABILITADO
+DOCUMENTACION_INCOMPLETA
+DESVIACION_DE_POLITICA
+INCUMPLIMIENTO_DE_CONTROL
+
+Severities
+LOW
+MEDIUM
+HIGH
+CRITICAL
+
+CaseStatuses
+DRAFT
+PENDING_REVIEW
+RETURNED
+REJECTED
+ACCEPTED_FOR_REGULARIZATION
+IN_REGULARIZATION
+REGULARIZED
+CLOSED
+CANCELLED
+
+DecisionTypes
+ACCEPTED
+RETURNED
+REJECTED
+REGULARIZED
+
+11. Pruebas mínimas recomendadas
+
+Crear expediente en DRAFT
+Editar borrador
+Enviar expediente completo
+Bloquear envío incompleto
+Aceptar por Supervisor
+Devolver con comentario
+Rechazar con comentario
+Iniciar regularización
+Registrar regularización
+Cerrar expediente con motivo
+Bloquear acciones en estados no válidos
+Validar seguridad por rol
+Validar dashboard y bandejas
+
+12. Criterio de “listo para desarrollar”
+
+La base queda suficientemente definida si el desarrollador puede arrancar con:
+
+modelo CDS,
+catálogos,
+servicio CAP,
+acciones y estados,
+reglas mínimas,
+seguridad base,
+pantallas FE sugeridas,
+y lista clara de pruebas.

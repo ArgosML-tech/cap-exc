@@ -1,0 +1,6 @@
+code,name,active
+EVIDENCE,Evidencia,true
+SCREENSHOT,Captura de pantalla,true
+EMAIL,Correo electrónico,true
+REPORT,Informe,true
+CORRECTIVE_DOCUMENT,Documento correctivo,true

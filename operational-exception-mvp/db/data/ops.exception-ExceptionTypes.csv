@@ -1,0 +1,7 @@
+code,name,active,requiresEvidence
+COMPRA_FUERA_DE_PROCESO,Compra fuera de proceso,true,true
+GASTO_SIN_APROBACION_PREVIA,Gasto sin aprobación previa,true,true
+PROVEEDOR_NO_HABILITADO,Proveedor no habilitado,true,true
+DOCUMENTACION_INCOMPLETA,Documentación incompleta,true,false
+DESVIACION_DE_POLITICA,Desviación de política,true,false
+INCUMPLIMIENTO_DE_CONTROL,Incumplimiento de control,true,true

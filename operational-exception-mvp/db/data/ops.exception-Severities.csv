@@ -1,0 +1,5 @@
+code,name,active,sortOrder
+LOW,Baja,true,1
+MEDIUM,Media,true,2
+HIGH,Alta,true,3
+CRITICAL,Crítica,true,4

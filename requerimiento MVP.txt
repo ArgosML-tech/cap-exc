@@ -1,0 +1,356 @@
+Solución: Regularización de Excepciones Operativas
+
+1. Objetivo del MVP
+
+Construir una aplicación que permita registrar, justificar, revisar y cerrar
+expedientes de excepción operativa cuando una operación de negocio se ha
+ejecutado fuera del circuito previsto o con incumplimientos documentales,
+procedimentales o de control.
+
+El MVP debe resolver el problema principal: que hoy las excepciones operativas
+se gestionan por correo, llamadas, chats y hojas Excel, sin trazabilidad,
+sin expediente auditable y sin una forma clara de exigir regularización.
+
+El MVP no debe sustituir el proceso estándar de SAP ni el proceso core del
+negocio. Debe actuar como una capa de gobierno, evidencia y seguimiento sobre
+situaciones excepcionales que ya ocurrieron o que requieren validación post-facto.
+
+2. Objetivo funcional concreto
+
+El usuario debe poder:
+
+registrar una excepción operativa,
+clasificar su tipo, gravedad e impacto,
+describir qué se hizo fuera del proceso estándar,
+identificar el documento o proceso core afectado,
+adjuntar evidencias y documentación correctiva,
+enviarla a revisión,
+hacer que recorra un flujo mínimo de validación,
+registrar decisiones y comentarios,
+seguir acciones correctivas,
+dejar bitácora completa,
+cerrar el expediente cuando quede regularizado.
+
+3. Alcance del MVP
+3.1 Incluido en MVP
+
+El MVP incluye:
+
+alta de expediente de excepción,
+guardado en borrador,
+validación mínima de campos obligatorios,
+clasificación por tipo de excepción, severidad y criticidad,
+registro del proceso o documento de referencia en el core,
+adjuntos/evidencias,
+flujo mínimo de revisión,
+decisiones de aceptación, devolución, rechazo y regularización,
+comentarios,
+bitácora de eventos,
+bandeja de pendientes por rol,
+consulta y filtro de expedientes,
+seguimiento básico de acciones correctivas,
+cierre del expediente,
+dashboard básico de control.
+
+3.2 Fuera de alcance del MVP
+
+No entra en esta fase:
+
+bloqueo automático del proceso core,
+integración real-time con S/4 para corregir automáticamente documentos,
+motor avanzado de reglas,
+workflow dinámico de n niveles,
+notificaciones multicanal complejas,
+gestión documental avanzada,
+firma electrónica,
+integración con GRC,
+analítica avanzada,
+gestión presupuestaria,
+remediación automática.
+
+Eso puede ir en una release posterior. Meterlo en la primera versión
+ralentizaría demasiado el MVP.
+
+4. Propuesta funcional del MVP
+
+El MVP debe cubrir solo este flujo:
+
+Flujo MVP
+Usuario registra una excepción operativa.
+El sistema la deja en borrador y valida mínimos.
+El usuario la envía a revisión.
+El responsable de control o supervisor decide:
+aceptar la excepción para regularización,
+devolverla para completar información,
+rechazarla por improcedente.
+Si se acepta, el expediente pasa a seguimiento correctivo.
+El responsable operativo o de proceso registra la acción correctiva o la
+referencia del documento regularizado en el core.
+El expediente pasa a regularizado.
+Finalmente un rol de control o auditoría lo revisa y lo cierra.
+
+Decisión clave para el MVP
+
+No incluir automatismos complejos ni reglas de compliance avanzadas en la
+primera versión. El valor del MVP está en tener expediente, trazabilidad,
+decisión formal y seguimiento.
+
+5. Roles del MVP
+5.1 Reportador / Solicitante
+
+Puede:
+
+crear expediente,
+editar borrador,
+enviar a revisión,
+aportar información adicional,
+adjuntar evidencias,
+añadir comentarios,
+consultar sus expedientes.
+
+No puede:
+
+aceptar o rechazar la excepción,
+cerrar expedientes,
+cambiar estados de control.
+
+5.2 Supervisor / Responsable de Área
+
+Puede:
+
+revisar excepciones de su ámbito,
+aceptar,
+devolver,
+rechazar,
+comentar,
+consultar acciones correctivas.
+
+5.3 Control Interno / Compliance
+
+Puede:
+
+revisar expedientes aceptados,
+solicitar regularización,
+registrar validación final,
+marcar expediente como regularizado,
+cerrar expediente,
+consultar todos los expedientes,
+ver bitácora completa.
+
+5.4 Auditor / Consulta
+
+Puede:
+
+consultar expedientes,
+ver historial,
+ver evidencias,
+exportar expediente.
+
+No puede editar.
+
+5.5 Administrador funcional
+
+Puede:
+
+mantener catálogos simples,
+mantener tipos de excepción,
+mantener severidades,
+mantener estados visibles,
+mantener motivos de cierre.
+
+6. Estados del MVP
+
+Estados obligatorios:
+
+DRAFT
+PENDING_REVIEW
+RETURNED
+REJECTED
+ACCEPTED_FOR_REGULARIZATION
+IN_REGULARIZATION
+REGULARIZED
+CLOSED
+CANCELLED
+
+Notas
+
+RETURNED devuelve control al reportador.
+REJECTED es terminal funcional, pero consultable.
+REGULARIZED y CLOSED se mantienen separados para permitir una validación final.
+
+7. Requisitos funcionales MVP
+
+RF-01 Crear expediente
+
+El sistema debe permitir crear un expediente de excepción en borrador.
+
+Datos mínimos:
+titulo o resumen corto,
+descripción del hecho,
+justificación,
+tipo de excepción,
+severidad,
+criticidad o impacto,
+fecha del evento,
+área o unidad afectada,
+proceso o documento core relacionado opcional,
+adjuntos opcionales al crear.
+
+RF-02 Guardar borrador
+
+El reportador debe poder guardar y reabrir un borrador antes de enviarlo.
+
+RF-03 Validar envío
+
+El sistema debe impedir el envío si faltan estos datos mínimos:
+
+titulo,
+descripción,
+justificación,
+tipo de excepción,
+severidad,
+fecha del evento,
+impacto operativo o de control.
+
+Regla adicional
+
+Si el tipo de excepción requiere evidencia obligatoria, debe existir al menos
+un adjunto del tipo requerido.
+
+RF-04 Enviar a revisión
+
+El reportador debe poder enviar el expediente a revisión.
+Al enviarlo, el estado cambia a PENDING_REVIEW.
+
+RF-05 Revisar por Supervisor
+
+El supervisor debe poder ejecutar tres acciones:
+
+Aprobar para regularización -> ACCEPTED_FOR_REGULARIZATION
+Devolver -> RETURNED
+Rechazar -> REJECTED
+
+Toda decisión debe registrar:
+
+usuario,
+fecha/hora,
+decisión,
+comentario obligatorio en rechazo y devolución.
+
+RF-06 Corregir y reenviar expediente devuelto
+
+El reportador debe poder editar un expediente en RETURNED y reenviarlo.
+
+RF-07 Iniciar regularización
+
+Control Interno o Compliance debe poder poner el expediente en
+IN_REGULARIZATION para seguir la remediación.
+
+RF-08 Registrar regularización
+
+El responsable debe poder registrar:
+
+documento corregido en el core,
+acción correctiva ejecutada,
+comentario de remediación,
+fecha de regularización.
+
+Al registrar una regularización válida, el expediente pasa a REGULARIZED.
+
+RF-09 Cerrar expediente
+
+Control Interno o Compliance debe poder cerrar el expediente con motivo de cierre
+cuando la regularización esté validada.
+
+RF-10 Cancelar expediente
+
+El reportador puede cancelar un expediente mientras siga en DRAFT o RETURNED.
+
+RF-11 Comentarios
+
+Los usuarios autorizados deben poder añadir comentarios al expediente.
+Los comentarios deben quedar auditados con autor, rol y fecha.
+
+RF-12 Evidencias y adjuntos
+
+El sistema debe permitir registrar metadatos de adjuntos y evidencias.
+En el MVP no es obligatorio guardar el binario, pero sí la referencia.
+
+RF-13 Bitácora de eventos
+
+Toda transición de estado y toda decisión relevante deben quedar registradas
+en una bitácora auditable.
+
+RF-14 Bandejas por rol
+
+El sistema debe ofrecer una bandeja de pendientes por rol:
+
+mis borradores y expedientes,
+pendientes de revisión,
+pendientes de regularización,
+expedientes regularizados pendientes de cierre.
+
+RF-15 Dashboard básico
+
+El sistema debe mostrar, como mínimo:
+
+expedientes abiertos,
+pendientes de revisión,
+devueltos,
+rechazados,
+en regularización,
+regularizados,
+cerrados.
+
+8. Catálogos mínimos
+
+Tipos de excepción
+ejemplos:
+COMPRA_FUERA_DE_PROCESO
+GASTO_SIN_APROBACION_PREVIA
+PROVEEDOR_NO_HABILITADO
+DOCUMENTACION_INCOMPLETA
+DESVIACION_DE_POLITICA
+INCUMPLIMIENTO_DE_CONTROL
+
+Severidades
+LOW
+MEDIUM
+HIGH
+CRITICAL
+
+Motivos de cierre
+REGULARIZED_IN_CORE
+JUSTIFIED_EXCEPTION
+REJECTED_AS_INVALID
+CANCELLED_BY_REQUESTER
+
+Tipos de adjunto
+EVIDENCE
+SCREENSHOT
+EMAIL
+REPORT
+CORRECTIVE_DOCUMENT
+
+9. Reglas de negocio mínimas
+
+RB-01 El número de expediente lo genera siempre el backend.
+RB-02 Solo se puede enviar un expediente completo.
+RB-03 Toda decisión formal debe persistirse como decisión auditable.
+RB-04 Toda transición de estado debe generar evento en bitácora.
+RB-05 Un expediente terminal no puede editarse.
+RB-06 La regularización debe incluir comentario o referencia al core.
+RB-07 El cierre requiere motivo de cierre.
+RB-08 Rechazo y devolución exigen comentario obligatorio.
+RB-09 Solo roles autorizados pueden ejecutar acciones de revisión y cierre.
+
+10. Criterio de éxito del MVP
+
+El MVP será válido si permite demostrar de forma sencilla que una excepción
+operativa puede:
+
+nacer como expediente,
+ser revisada formalmente,
+dejar trazabilidad completa,
+seguir una regularización,
+cerrarse con control y evidencia.

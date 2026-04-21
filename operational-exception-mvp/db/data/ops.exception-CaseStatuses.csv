@@ -1,0 +1,10 @@
+code,name,active,isTerminal
+DRAFT,Borrador,true,false
+PENDING_REVIEW,Pendiente de revisión,true,false
+RETURNED,Devuelto,true,false
+REJECTED,Rechazado,true,true
+ACCEPTED_FOR_REGULARIZATION,Aceptado para regularización,true,false
+IN_REGULARIZATION,En regularización,true,false
+REGULARIZED,Regularizado,true,false
+CLOSED,Cerrado,true,true
+CANCELLED,Cancelado,true,true

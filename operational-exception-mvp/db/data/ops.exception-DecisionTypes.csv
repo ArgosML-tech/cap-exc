@@ -1,0 +1,5 @@
+code,name,active
+ACCEPTED,Aceptado,true
+RETURNED,Devuelto,true
+REJECTED,Rechazado,true
+REGULARIZED,Regularizado,true

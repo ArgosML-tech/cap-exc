@@ -1,0 +1,5 @@
+code,name,active
+REGULARIZED_IN_CORE,Regularizado en el core,true
+JUSTIFIED_EXCEPTION,Excepción justificada,true
+REJECTED_AS_INVALID,Rechazado como inválido,true
+CANCELLED_BY_REQUESTER,Cancelado por el solicitante,true

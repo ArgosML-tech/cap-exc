@@ -1,0 +1,40 @@
+{
+  "name": "operational-exception-mvp",
+  "version": "1.0.0",
+  "description": "Regularización de Excepciones Operativas — MVP",
+  "scripts": {
+    "start": "cds-serve",
+    "watch": "cds watch",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@sap/cds": "^9",
+    "@cap-js/sqlite": "^2",
+    "express": "^4"
+  },
+  "devDependencies": {
+    "@cap-js/cds-test": "^0",
+    "@playwright/test": "^1"
+  },
+  "cds": {
+    "requires": {
+      "db": { "kind": "sqlite" }
+    },
+    "requires": {
+      "db": { "kind": "sqlite" },
+      "auth": {
+        "kind": "mocked",
+        "users": {
+          "reporter1":   { "roles": ["Reporter"] },
+          "supervisor1": { "roles": ["Supervisor"] },
+          "compliance1": { "roles": ["Compliance"] },
+          "auditor1":    { "roles": ["Auditor"] },
+          "admin1":      { "roles": ["Admin", "Reporter", "Supervisor", "Compliance", "Auditor"] }
+        }
+      }
+    },
+    "fiori": {
+      "bypass_draft": true
+    }
+  }
+}

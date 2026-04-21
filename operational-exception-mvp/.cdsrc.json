@@ -1,0 +1,10 @@
+{
+  "requires": {
+    "db": { "kind": "sqlite" }
+  },
+  "auth": { "kind": "mocked" },
+  "fiori": {
+    "bypass_draft": true,
+    "draft_lock_timeout": "30min"
+  }
+}
